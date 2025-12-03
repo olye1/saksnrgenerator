@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <title>Saksnummer Generator</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: url("del2.jpg") no-repeat center center fixed;
+      background-size: cover;
+      font-family: Arial, sans-serif;
+      color: white;
+      text-shadow: 1px 1px 4px black;
+    }
+    .container {
+      background: rgba(0, 0, 0, 0.6);
+      padding: 30px;
+      border-radius: 15px;
+      text-align: center;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #2196F3;
+      color: white;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #1976D2;
+    }
+    #saknr {
+      font-size: 28px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Saksnummer Generator</h1>
+    <button onclick="generateSaknr()">Generer nytt saksnr</button>
+    <div id="saknr">Trykk på knappen for å generere</div>
+  </div>
+
+  <script>
+    function generateSaknr() {
+      const now = new Date();
+      const year = now.getFullYear().toString().slice(-2);
+
+      // Hent teller fra localStorage
+      let counter = localStorage.getItem("sakCounter");
+      if (!counter) {
+        counter = 1;
+      } else {
+        counter = parseInt(counter) + 1;
+      }
+
+      // Lagre ny teller
+      localStorage.setItem("sakCounter", counter);
+
+      // Formater med 5 siffer (00001, 00002 osv.)
+      const formattedCounter = counter.toString().padStart(5, "0");
+
+      const saknr = year + "/" + formattedCounter;
+      document.getElementById("saknr").innerText = "Saksnr: " + saknr;
+    }
+  </script>
+</body>
+</html>
