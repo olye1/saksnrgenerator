@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Handleliste</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 30px 16px 60px;
+    }
+
+    .app {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.13);
+      width: 100%;
+      max-width: 480px;
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, #388e3c, #66bb6a);
+      color: #fff;
+      padding: 28px 24px 20px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 .icon {
+      font-size: 1.8rem;
+    }
+
+    .stats {
+      margin-top: 8px;
+      font-size: 0.9rem;
+      opacity: 0.88;
+    }
+
+    .add-section {
+      padding: 20px 24px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      gap: 10px;
+    }
+
+    .add-section input[type="text"] {
+      flex: 1;
+      padding: 12px 14px;
+      border: 2px solid #c8e6c9;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+      color: #333;
+    }
+
+    .add-section input[type="text"]:focus {
+      border-color: #388e3c;
+    }
+
+    .add-section input[type="text"]::placeholder {
+      color: #aaa;
+    }
+
+    .btn-add {
+      padding: 12px 18px;
+      background: #388e3c;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.4rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      line-height: 1;
+    }
+
+    .btn-add:hover {
+      background: #2e7d32;
+    }
+
+    .btn-add:active {
+      transform: scale(0.95);
+    }
+
+    .category-bar {
+      display: flex;
+      gap: 6px;
+      padding: 12px 24px;
+      border-bottom: 1px solid #f0f0f0;
+      flex-wrap: wrap;
+    }
+
+    .category-bar button {
+      padding: 5px 14px;
+      border-radius: 20px;
+      border: 2px solid #c8e6c9;
+      background: #fff;
+      color: #555;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .category-bar button.active,
+    .category-bar button:hover {
+      background: #388e3c;
+      border-color: #388e3c;
+      color: #fff;
+    }
+
+    .list-wrapper {
+      padding: 10px 0;
+      min-height: 120px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 24px;
+      color: #aaa;
+    }
+
+    .empty-state .empty-icon {
+      font-size: 3.5rem;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    .empty-state p {
+      font-size: 1rem;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #aaa;
+      padding: 8px 24px 4px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      padding: 12px 24px;
+      gap: 12px;
+      transition: background 0.15s;
+      border-bottom: 1px solid #f7f7f7;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .list-item:last-child {
+      border-bottom: none;
+    }
+
+    .list-item:hover {
+      background: #f9fbe7;
+    }
+
+    .list-item.done {
+      opacity: 0.52;
+    }
+
+    .list-item.done .item-name {
+      text-decoration: line-through;
+      color: #aaa;
+    }
+
+    /* custom checkbox */
+    .checkbox-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .checkbox-wrap input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .checkbox-wrap .checkmark {
+      position: absolute;
+      inset: 0;
+      border: 2.5px solid #c8e6c9;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .checkbox-wrap input[type="checkbox"]:checked + .checkmark {
+      background: #388e3c;
+      border-color: #388e3c;
+    }
+
+    .checkbox-wrap .checkmark::after {
+      content: '';
+      display: none;
+      width: 6px;
+      height: 11px;
+      border: 2.5px solid #fff;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+    }
+
+    .checkbox-wrap input[type="checkbox"]:checked + .checkmark::after {
+      display: block;
+    }
+
+    .item-name {
+      flex: 1;
+      font-size: 1rem;
+      color: #333;
+      word-break: break-word;
+    }
+
+    .item-qty {
+      font-size: 0.82rem;
+      background: #e8f5e9;
+      color: #388e3c;
+      border-radius: 12px;
+      padding: 2px 9px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      color: #ccc;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      line-height: 1;
+    }
+
+    .btn-delete:hover {
+      color: #e53935;
+      background: #ffebee;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      padding: 16px 24px;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .btn-action {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: 2px solid #c8e6c9;
+      background: #fff;
+      color: #388e3c;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .btn-action:hover {
+      background: #e8f5e9;
+    }
+
+    .btn-action.danger {
+      border-color: #ffcdd2;
+      color: #e53935;
+    }
+
+    .btn-action.danger:hover {
+      background: #ffebee;
+    }
+
+    /* Quantity input modal */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-bg.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      padding: 28px 24px;
+      width: 320px;
+      max-width: 90vw;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      animation: popIn 0.18s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      color: #333;
+    }
+
+    .modal-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal input[type="text"],
+    .modal input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #c8e6c9;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .modal input[type="number"] {
+      width: 80px;
+    }
+
+    .modal input:focus {
+      border-color: #388e3c;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      padding: 11px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+
+    .btn-confirm {
+      background: #388e3c;
+      color: #fff;
+    }
+
+    .btn-confirm:hover {
+      background: #2e7d32;
+    }
+
+    .btn-cancel {
+      background: #f5f5f5;
+      color: #555;
+    }
+
+    .btn-cancel:hover {
+      background: #e0e0e0;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 0 0 40px; align-items: flex-start; }
+      .app { border-radius: 0; max-width: 100%; min-height: 100vh; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1><span class="icon">🛒</span> Handleliste</h1>
+    <div class="stats" id="stats">Ingen varer lagt til</div>
+  </header>
+
+  <div class="add-section">
+    <input type="text" id="itemInput" placeholder="Legg til vare…" autocomplete="off" maxlength="80">
+    <button class="btn-add" onclick="openModal()" title="Legg til">＋</button>
+  </div>
+
+  <div class="category-bar" id="categoryBar">
+    <button class="active" data-filter="alle" onclick="setFilter('alle', this)">Alle</button>
+    <button data-filter="aktive" onclick="setFilter('aktive', this)">Aktive</button>
+    <button data-filter="huket" onclick="setFilter('huket', this)">Huket av</button>
+  </div>
+
+  <div class="list-wrapper" id="listWrapper">
+    <div class="empty-state" id="emptyState">
+      <span class="empty-icon">🛍️</span>
+      <p>Listen er tom. Legg til varer over!</p>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-action" onclick="checkAll()">✓ Huk av alle</button>
+    <button class="btn-action" onclick="uncheckAll()">↺ Fjern alle huk</button>
+    <button class="btn-action danger" onclick="clearDone()">🗑 Slett huket</button>
+  </div>
+</div>
+
+<!-- Modal for å legge til vare med antall -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2>Legg til vare</h2>
+    <div style="margin-bottom:12px">
+      <input type="text" id="modalName" placeholder="Varenavn" maxlength="80" style="width:100%">
+    </div>
+    <div class="modal-row">
+      <span style="color:#555;font-size:0.95rem;white-space:nowrap">Antall:</span>
+      <input type="number" id="modalQty" value="1" min="1" max="999" step="1">
+      <input type="text" id="modalUnit" placeholder="enhet (f.eks. stk, kg, l)" maxlength="10" style="flex:1">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Avbryt</button>
+      <button class="btn-confirm" onclick="addItem()">Legg til</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'handleliste_v1';
+
+  let items = loadItems();
+  let currentFilter = 'alle';
+
+  // ── LocalStorage ─────────────────────────────────────────────
+  function loadItems() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveItems() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  // ── Modal ─────────────────────────────────────────────────────
+  function openModal() {
+    const input = document.getElementById('itemInput');
+    document.getElementById('modalName').value = input.value.trim();
+    document.getElementById('modalQty').value = 1;
+    document.getElementById('modalUnit').value = '';
+    document.getElementById('modalBg').classList.add('open');
+    setTimeout(() => {
+      const nameEl = document.getElementById('modalName');
+      nameEl.focus();
+      nameEl.select();
+    }, 50);
+  }
+
+  function closeModal() {
+    document.getElementById('modalBg').classList.remove('open');
+  }
+
+  document.getElementById('modalBg').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // Enter i modalens navnfelt → flytt til antall
+  document.getElementById('modalName').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('modalQty').focus();
+  });
+
+  // Enter i unit-feltet → legg til
+  document.getElementById('modalUnit').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') addItem();
+  });
+
+  // Enter i inputfeltet åpner modal
+  document.getElementById('itemInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') openModal();
+  });
+
+  // ── CRUD ─────────────────────────────────────────────────────
+  function addItem() {
+    const name = document.getElementById('modalName').value.trim();
+    if (!name) {
+      document.getElementById('modalName').focus();
+      return;
+    }
+    const qty  = parseInt(document.getElementById('modalQty').value) || 1;
+    const unit = document.getElementById('modalUnit').value.trim();
+
+    items.push({ id: Date.now(), name, qty, unit, done: false });
+    saveItems();
+    document.getElementById('itemInput').value = '';
+    closeModal();
+    render();
+  }
+
+  function toggleItem(id) {
+    const item = items.find(i => i.id === id);
+    if (item) {
+      item.done = !item.done;
+      saveItems();
+      render();
+    }
+  }
+
+  function deleteItem(id) {
+    items = items.filter(i => i.id !== id);
+    saveItems();
+    render();
+  }
+
+  function checkAll() {
+    items.forEach(i => i.done = true);
+    saveItems();
+    render();
+  }
+
+  function uncheckAll() {
+    items.forEach(i => i.done = false);
+    saveItems();
+    render();
+  }
+
+  function clearDone() {
+    const count = items.filter(i => i.done).length;
+    if (!count) return;
+    if (confirm(`Slette ${count} huket${count === 1 ? '' : 'e'} vare${count === 1 ? '' : 'r'}?`)) {
+      items = items.filter(i => !i.done);
+      saveItems();
+      render();
+    }
+  }
+
+  // ── Filter ────────────────────────────────────────────────────
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.category-bar button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  }
+
+  function getFilteredItems() {
+    if (currentFilter === 'aktive') return items.filter(i => !i.done);
+    if (currentFilter === 'huket')  return items.filter(i => i.done);
+    return items;
+  }
+
+  // ── Render ────────────────────────────────────────────────────
+  function render() {
+    const wrapper = document.getElementById('listWrapper');
+    const empty   = document.getElementById('emptyState');
+    const filtered = getFilteredItems();
+
+    // stats
+    const total  = items.length;
+    const done   = items.filter(i => i.done).length;
+    const active = total - done;
+    document.getElementById('stats').textContent =
+      total === 0
+        ? 'Ingen varer lagt til'
+        : `${done} av ${total} huket av – ${active} gjenstår`;
+
+    if (filtered.length === 0) {
+      // Remove only item nodes, keep emptyState
+      Array.from(wrapper.children).forEach(c => {
+        if (c !== empty) c.remove();
+      });
+      if (items.length === 0) {
+        empty.querySelector('p').textContent = 'Listen er tom. Legg til varer over!';
+      } else {
+        empty.querySelector('p').textContent = 'Ingen varer i dette filteret.';
+      }
+      empty.style.display = '';
+      return;
+    }
+
+    empty.style.display = 'none';
+
+    // Split into active / done groups
+    const activeItems = filtered.filter(i => !i.done);
+    const doneItems   = filtered.filter(i => i.done);
+
+    wrapper.innerHTML = '';
+
+    if (activeItems.length) {
+      if (doneItems.length) {
+        const lbl = document.createElement('div');
+        lbl.className = 'section-label';
+        lbl.textContent = 'Skal handles';
+        wrapper.appendChild(lbl);
+      }
+      activeItems.forEach(item => wrapper.appendChild(createItemEl(item)));
+    }
+
+    if (doneItems.length) {
+      const lbl = document.createElement('div');
+      lbl.className = 'section-label';
+      lbl.textContent = 'Huket av';
+      wrapper.appendChild(lbl);
+      doneItems.forEach(item => wrapper.appendChild(createItemEl(item)));
+    }
+  }
+
+  function createItemEl(item) {
+    const div = document.createElement('div');
+    div.className = 'list-item' + (item.done ? ' done' : '');
+
+    const cbWrap = document.createElement('label');
+    cbWrap.className = 'checkbox-wrap';
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = item.done;
+    cb.addEventListener('change', () => toggleItem(item.id));
+
+    const mark = document.createElement('span');
+    mark.className = 'checkmark';
+
+    cbWrap.appendChild(cb);
+    cbWrap.appendChild(mark);
+
+    const name = document.createElement('span');
+    name.className = 'item-name';
+    name.textContent = item.name;
+
+    const del = document.createElement('button');
+    del.className = 'btn-delete';
+    del.title = 'Slett';
+    del.textContent = '✕';
+    del.addEventListener('click', () => deleteItem(item.id));
+
+    div.appendChild(cbWrap);
+    div.appendChild(name);
+
+    if (item.qty && !(item.qty === 1 && !item.unit)) {
+      const qty = document.createElement('span');
+      qty.className = 'item-qty';
+      qty.textContent = item.qty + (item.unit ? ' ' + item.unit : '');
+      div.appendChild(qty);
+    }
+
+    div.appendChild(del);
+    return div;
+  }
+
+  // Initial render
+  render();
+</script>
+</body>
+</html>
